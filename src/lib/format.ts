@@ -1,3 +1,5 @@
+import path from 'node:path'
+
 export function formatBytes(bytes: number): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return ''
   const units = ['B', 'KB', 'MB', 'GB']
@@ -26,7 +28,10 @@ export function truncate(text: string, max: number): string {
 }
 
 export function shortenPath(filepath: string, homedir: string, max = 60): string {
-  const pretty = filepath.startsWith(homedir) ? `~${filepath.slice(homedir.length)}` : filepath
+  const relative = path.relative(homedir, filepath)
+  const insideHome =
+    relative === '' || (!path.isAbsolute(relative) && relative !== '..' && !relative.startsWith(`..${path.sep}`))
+  const pretty = insideHome ? (relative === '' ? '~' : `~${path.sep}${relative}`) : filepath
   if (pretty.length <= max) return pretty
   const ext = /\.\w{1,5}$/.exec(pretty)?.[0] ?? ''
   return `${pretty.slice(0, max - ext.length - 1)}…${ext}`

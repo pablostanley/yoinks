@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict'
+import path from 'node:path'
 import test from 'node:test'
 import {parseArgs} from './args.js'
+import {shortenPath} from './format.js'
 import {isThemeMode, nextThemeMode, themeFor} from '../theme.js'
 
 test('parses a url and a spaced theme option without confusing the value for the url', () => {
@@ -19,6 +21,13 @@ test('parses an equals-style theme option after the url', () => {
     themeMode: 'dark',
     initialUrl: 'https://example.com/video',
   })
+})
+
+test('shortenPath only abbreviates paths inside the home directory', () => {
+  const home = path.join(path.sep, 'home', 'alice')
+  const siblingHomeFile = path.join(path.sep, 'home', 'alice2', 'Downloads', 'clip.mp4')
+
+  assert.equal(shortenPath(siblingHomeFile, home, 80), siblingHomeFile)
 })
 
 test('rejects missing, invalid, and unknown options', () => {

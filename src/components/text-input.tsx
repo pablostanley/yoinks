@@ -1,5 +1,6 @@
 import React, {useRef, useState} from 'react'
 import {Text, useInput} from 'ink'
+import {deleteAt, deleteBefore, stepLeft, stepRight, wordLeft, wordRight} from '../lib/edit.js'
 import {stripMouseReports} from '../lib/use-mouse-click.js'
 import {useTheme} from '../theme.js'
 
@@ -16,20 +17,6 @@ type Props = {
   submitOnPaste?: (value: string) => boolean
   /** tab pressed — accept a suggestion, etc. */
   onTab?: () => void
-}
-
-const wordLeft = (text: string, from: number) => {
-  let i = from
-  while (i > 0 && !/\w/.test(text[i - 1]!)) i--
-  while (i > 0 && /\w/.test(text[i - 1]!)) i--
-  return i
-}
-
-const wordRight = (text: string, from: number) => {
-  let i = from
-  while (i < text.length && !/\w/.test(text[i]!)) i++
-  while (i < text.length && /\w/.test(text[i]!)) i++
-  return i
 }
 
 /**
@@ -124,17 +111,27 @@ export function TextInput({
       // plain arrow with a selection collapses to its edge
       if (selection && !key.shift) return place(dir < 0 ? selection[0] : selection[1])
       const byWord = key.meta || key.ctrl
-      const target = byWord ? (dir < 0 ? wordLeft(value, cursor) : wordRight(value, cursor)) : cursor + dir
+      const target = byWord
+        ? dir < 0
+          ? wordLeft(value, cursor)
+          : wordRight(value, cursor)
+        : dir < 0
+          ? stepLeft(value, cursor)
+          : stepRight(value, cursor)
       return place(target, key.shift)
     }
 
     if (key.backspace) {
       if (selection) return removeRange(selection[0], selection[1])
-      return removeRange(key.meta ? wordLeft(value, cursor) : Math.max(0, cursor - 1), cursor)
+      if (key.meta) return removeRange(wordLeft(value, cursor), cursor)
+      const next = deleteBefore(value, cursor)
+      return edit(next.text, next.at)
     }
     if (key.delete) {
       if (selection) return removeRange(selection[0], selection[1])
-      return removeRange(cursor, key.meta ? wordRight(value, cursor) : Math.min(value.length, cursor + 1))
+      if (key.meta) return removeRange(cursor, wordRight(value, cursor))
+      const next = deleteAt(value, cursor)
+      return edit(next.text, next.at)
     }
 
     if (key.ctrl) {
